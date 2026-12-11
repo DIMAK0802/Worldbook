@@ -1,0 +1,134 @@
+name: Windows build and release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Webbook/**'
+      - '*.cs'
+      - 'build.cmd'
+      - 'build-tauri.ps1'
+      - 'package*.json'
+      - '.github/workflows/windows-release.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Webbook/**'
+      - '*.cs'
+      - 'build.cmd'
+      - 'build-tauri.ps1'
+      - 'package*.json'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.20.0'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            Webbook/package-lock.json
+      - name: Set up Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install locked frontend dependencies
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm --prefix Webbook ci --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and verify Worldbook
+        shell: pwsh
+        run: |
+          cmd /c build.cmd
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Package clean portable release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'Worldbook-package'
+          $portable = Join-Path $stage 'Worldbook/Portable'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'release'
+          New-Item -ItemType Directory -Force "$portable/Versions","$portable/Projects","$portable/Tools",$out | Out-Null
+          $csc = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ "/out:$portable/Worldbook.exe" Launcher.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content Portable/Versions/current.txt -Raw).Trim()
+          if ($version -notmatch '^Worldbook-[a-f0-9]{32}\.exe$') { throw 'Unexpected release filename' }
+          Copy-Item "Portable/Versions/$version" "$portable/Versions/$version"
+          Copy-Item Portable/Versions/current.txt "$portable/Versions/current.txt"
+          Copy-Item Portable/Tools/LanguageTool "$portable/Tools" -Recurse
+          Copy-Item Portable/THIRD_PARTY_NOTICES.txt "$portable/THIRD_PARTY_NOTICES.txt"
+          @(
+            "Source commit: $env:GITHUB_SHA"
+            "Source: https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA"
+            "Workflow: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            'Node: 24.20.0'
+            'Rust: 1.100.1'
+            'LanguageTool: 6.8 (offline)'
+          ) | Set-Content "$portable/BUILD-INFO.txt" -Encoding utf8
+          $archive = Join-Path $out 'Worldbook-windows-x64.zip'
+          Compress-Archive -Path "$stage/Worldbook" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Worldbook-windows-x64.zip" | Set-Content "$archive.sha256" -Encoding ascii
+          Get-ChildItem $out | Select-Object Name,Length
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: worldbook-windows-x64
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: ${{ !github.event.repository.private && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified build artifacts
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: worldbook-windows-x64
+          path: release
+      - name: Publish version linked to source commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check Worldbook-windows-x64.zip.sha256
+          tag="v2.0.0-build.${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; assets were not overwritten."
+            exit 0
+          fi
+          gh release create "$tag" Worldbook-windows-x64.zip Worldbook-windows-x64.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Worldbook 2.0.0 (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Built automatically from commit ${GITHUB_SHA}. Verify the ZIP with the accompanying SHA-256 file. Extract the archive and run Worldbook/Portable/Worldbook.exe. The portable LanguageTool runtime is included; user projects are not included."

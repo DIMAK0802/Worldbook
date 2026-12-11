@@ -47,3 +47,5 @@ Webbook/storybook-static/
 *.key
 /Webbook/.languagetool-cache/
 /Webbook/proofreading/target/
+
+/release/

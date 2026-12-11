@@ -28,7 +28,7 @@ if (!$jdk) {
 $maven = Get-ChildItem "$cache/maven" -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path "$($_.FullName)/bin/mvn.cmd" } | Select-Object -First 1
 if (!$maven) {
     $url = 'https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip'
-    $hash = (Invoke-WebRequest "$url.sha512" -UseBasicParsing -TimeoutSec 30).Content.Trim().Split(' ')[0]
+    $hash = '03E2D65D4483A3396980629F260E25CAC0D8B6F7F2791E4DC20BC83F9514DB8D0F05B0479E699A5F34679250C49C8E52E961262DED468A20DE0BE254D8207076'
     Install-Zip $url $hash SHA512 "$cache/maven.zip" "$cache/maven"
     $maven = Get-ChildItem "$cache/maven" -Directory | Select-Object -First 1
 }
