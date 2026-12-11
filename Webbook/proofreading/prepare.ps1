@@ -35,7 +35,7 @@ if (!$maven) {
 $oldJava = $env:JAVA_HOME
 try {
     $env:JAVA_HOME = $jdk.FullName
-    & "$($maven.FullName)/bin/mvn.cmd" -B -ntp -f "$project/pom.xml" "-Dmaven.repo.local=$cache/m2" compile dependency:copy-dependencies -DincludeScope=runtime
+    & "$($maven.FullName)/bin/mvn.cmd" -B -ntp -f "$project/pom.xml" "-Dmaven.repo.local=$cache/m2" clean compile dependency:copy-dependencies -DincludeScope=runtime
     if ($LASTEXITCODE -ne 0) { throw 'LanguageTool dependency build failed' }
 } finally { $env:JAVA_HOME = $oldJava }
 $classes = Join-Path $project 'target/classes'
@@ -100,6 +100,14 @@ if (!(Test-Path "$portable/runtime/bin/java.exe")) {
 }
 New-Item -ItemType Directory -Force "$portable/classes","$portable/lib","$portable/dictionary-source" | Out-Null
 Copy-Item "$classes/*" "$portable/classes" -Recurse -Force
+# Never leave an older dependency on Java's wildcard classpath after an update.
+$currentJars = @(Get-ChildItem "$project/target/dependency" -File -Filter '*.jar' | Select-Object -ExpandProperty Name)
+$staleJars = @(Get-ChildItem "$portable/lib" -File -Filter '*.jar' | Where-Object { $_.Name -notin $currentJars })
+if ($staleJars.Count) {
+    $retired = Join-Path $cache ('retired-libraries-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force $retired | Out-Null
+    foreach ($jar in $staleJars) { Move-Item -LiteralPath $jar.FullName -Destination $retired }
+}
 Copy-Item "$project/target/dependency/*.jar" "$portable/lib" -Force
 Copy-Item "$project/ruproof/*" "$portable/dictionary-source" -Force
 Copy-Item "$project/pom.xml","$project/prepare.ps1","$project/src/main/java/worldbook/*.java" "$portable/dictionary-source" -Force
