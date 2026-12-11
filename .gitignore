@@ -1,0 +1,47 @@
+# Dependencies and build outputs
+node_modules/
+Webbook/dist/
+Webbook/target/
+Webbook/.cargo-home/
+Webbook/src-tauri/gen/
+Webbook/storybook-static/
+**/__pycache__/
+**/_cache/
+**/.cache/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.log
+
+# Local user data and portable releases
+/Portable/
+/Projects/
+*.worldbook
+/backup-*/
+/update-*/
+/Worldbook-QA-*/
+/Storybook-Setup-*/
+/.worldbook-environment-check-*/
+/theme.txt
+
+# Local tool state and generated test artifacts
+/.codex/
+/.claude/
+/.playwright/
+/.playwright-cli/
+/.playwright-mcp/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/Webbook/browser-test-*/
+/Webbook/*-browser-qa/
+/Webbook/*-qa.png
+/Webbook/theme-sheet-*.png
+/Webbook/theme-art-import/
+.env
+.env.*
+*.pem
+*.key

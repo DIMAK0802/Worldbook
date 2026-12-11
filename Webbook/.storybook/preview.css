@@ -1,0 +1,13 @@
+/* The desktop app intentionally locks its viewport; the workshop's Docs and
+   long stories must be allowed to scroll. This is not shipped with the app. */
+html:has(body.sb-show-docs), body.sb-show-docs { height: auto; min-height: 100%; overflow: auto; }
+body.sb-show-main { overflow: auto; }
+#storybook-root { min-width: 0; }
+
+.wb-story-stack { display: grid; gap: 12px; width: min(100%, 480px); }
+.wb-story-stack h3, .wb-story-stack p { margin: 0; }
+.wb-story-surface { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); min-width: 0; }
+.wb-story-result { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.wb-story-wide { width: min(100%, 850px); }
+.wb-story-navigation { display: flex; gap: 16px; height: min(680px, 85vh); min-height: 340px; }
+.wb-story-navigation > .wb-story-surface { flex: 1; align-self: start; }

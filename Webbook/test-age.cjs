@@ -1,0 +1,10 @@
+﻿const fs=require('fs'),ts=require('typescript'),assert=require('assert');
+const src=fs.readFileSync('src.tsx','utf8');
+const age=src.slice(src.indexOf('function birthdayAge('),src.indexOf('function templateCopy('));
+const run=new Function(ts.transpileModule(age,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+';return birthdayAge;')();
+assert.deepStrictEqual(run('1992-12-08','2024-12-07'),{age:31,approx:false});
+assert.deepStrictEqual(run('1992-12-08','2024-12-08'),{age:32,approx:false});
+assert.deepStrictEqual(run('1992','2024'),{age:32,approx:true});
+assert.equal(run('1992-02-31','2024-12-08'),null);
+assert.equal(run('2025','2024'),null);
+console.log('Age tests: 5 passed');

@@ -1,0 +1,12 @@
+import {gestureOptions,AdaptiveGraphGestures} from "./graph-gestures";
+import React,{useState,useMemo,useEffect} from "react";
+import {ReactFlow,Background,Controls,MiniMap,MarkerType,Position,useNodesState,type Node,type Edge} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+type Item={id:string,name:string,x:number,y:number,color?:string,description?:string,image?:string,subtitle?:string};
+type Link={id:string,from:string,to:string,label:string};
+export function WorldGraph({items,links,selected,onSelect,onMove,onLink,onLinkSelect}:{items:Item[],links:Link[],selected:string,onSelect:(id:string)=>void,onMove:(id:string,x:number,y:number)=>void,onLink:(a:string,b:string)=>void,onLinkSelect?:(id:string)=>void}){
+ const signature=JSON.stringify(items);const initial=useMemo<Node[]>(()=>items.map(i=>({id:i.id,position:{x:i.x,y:i.y},data:{label:<div className="world-node-label">{i.image&&<img src={"data:image/"+(i.image.startsWith("/9j/")?"jpeg":i.image.startsWith("UklGR")?"webp":i.image.startsWith("R0lG")?"gif":"png")+";base64,"+i.image} alt=""/>}<div><strong>{i.name}</strong>{i.subtitle&&<small>{i.subtitle}</small>}</div></div>},width:180,height:60,handles:[{type:"source",position:Position.Bottom,x:84,y:54,width:12,height:12},{type:"target",position:Position.Top,x:84,y:-6,width:12,height:12}],style:{background:"var(--surface)",color:"var(--text)",border:"2px solid "+(i.color||"var(--accent)"),borderRadius:9,width:180,padding:12,fontWeight:600},selected:i.id===selected})),[signature,selected]);
+ const [nodes,setNodes,onNodesChange]=useNodesState(initial);useEffect(()=>setNodes(initial),[initial,setNodes]);
+ const edges:Edge[]=links.filter(l=>items.some(i=>i.id===l.from)&&items.some(i=>i.id===l.to)).map(l=>({id:l.id,source:l.from,target:l.to,label:l.label,type:"smoothstep",markerEnd:{type:MarkerType.ArrowClosed,color:"#cf946b"},style:{stroke:"#cf946b",strokeWidth:2.5},labelStyle:{fill:"#e7d6c9",fontSize:12},labelBgStyle:{fill:"#252932"}}));
+ return <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onNodeClick={(_,n)=>onSelect(n.id)} onNodeDragStop={(_,n)=>onMove(n.id,n.position.x,n.position.y)} onConnect={c=>{if(c.source&&c.target&&c.source!==c.target)onLink(c.source,c.target)}} onEdgeClick={(_,e)=>onLinkSelect?.(e.id)} deleteKeyCode={null} {...gestureOptions} forceColorMode="dark" fitView minZoom={.15} maxZoom={2.5}><AdaptiveGraphGestures/><Background gap={20}/><Controls/><MiniMap pannable zoomable nodeColor="#cf946b"/></ReactFlow>
+}
