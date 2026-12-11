@@ -61,10 +61,11 @@ jobs:
           npm --prefix Webbook ci --no-audit --no-fund
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build and verify Worldbook
-        shell: pwsh
+        shell: cmd
         run: |
-          cmd /c build.cmd
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rem Start Windows PowerShell with its own built-in module search path.
+          set "PSModulePath="
+          call build.cmd
       - name: Package clean portable release
         shell: pwsh
         run: |
