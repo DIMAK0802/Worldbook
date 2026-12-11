@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use std::{fs,io::Write,path::{Path,PathBuf},sync::Mutex};
 use serde::Serialize;
+mod proofreading;
 use sha2::{Digest,Sha256};
 struct Store { root: PathBuf, lock: Mutex<()> }
 #[derive(Serialize)]
@@ -64,5 +65,6 @@ fn main(){
    return;
  }
  let root=root().expect("Project directory");fs::create_dir_all(&root).expect("Project directory");
- tauri::Builder::default().manage(Store{root,lock:Mutex::new(())}).invoke_handler(tauri::generate_handler![list_projects,open_project,save_project]).run(tauri::generate_context!()).expect("Worldbook startup");
+ let proofreader=proofreading::Proofreader::new(root.parent().expect("Portable directory").join("Tools/LanguageTool"));
+ tauri::Builder::default().manage(proofreader).manage(Store{root,lock:Mutex::new(())}).invoke_handler(tauri::generate_handler![list_projects,open_project,save_project,proofreading::check_manuscript]).run(tauri::generate_context!()).expect("Worldbook startup");
 }

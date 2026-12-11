@@ -45,3 +45,5 @@ Webbook/storybook-static/
 .env.*
 *.pem
 *.key
+/Webbook/.languagetool-cache/
+/Webbook/proofreading/target/

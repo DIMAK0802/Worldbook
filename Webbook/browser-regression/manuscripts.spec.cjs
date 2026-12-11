@@ -1,8 +1,8 @@
 const {test,expect}=require('@playwright/test');
 test.use({actionTimeout:15000});
 const fixture='<worldbook version="1" name="QA Manuscripts"><characters><character id="alpha"><name>Alpha</name></character></characters></worldbook>';
-async function open(page,theme){
- await page.addInitScript(({fixture,theme})=>{localStorage.setItem('worldbook-theme',theme);let xml=localStorage.getItem('qa-manuscripts')||fixture;let rev=0;window.__TAURI__={core:{invoke:async(cmd,args)=>{if(cmd==='list_projects')return [{id:'fixture.worldbook',name:'QA Manuscripts',count:1}];if(cmd==='open_project')return {xml,revision:String(rev)};if(cmd==='save_project'){xml=args.xml;localStorage.setItem('qa-manuscripts',xml);return String(++rev)}throw Error(cmd)}}}},{fixture,theme});
+async function open(page,theme,proof=false,projectFixture=fixture){
+ await page.addInitScript(({fixture,theme,proof})=>{localStorage.setItem('worldbook-theme',theme);let xml=localStorage.getItem('qa-manuscripts')||fixture;let rev=0;window.__TAURI__={core:{invoke:async(cmd,args)=>{if(cmd==='list_projects')return [{id:'fixture.worldbook',name:'QA Manuscripts',count:1}];if(cmd==='open_project')return {xml,revision:String(rev)};if(proof&&cmd==='check_manuscript')return args.paragraphs.map(text=>Array.from(text.matchAll(/жыву|Альверрану|Альверран|Альверрн|Норфелия|Ксалд|Лунвэйл|Эйдорон/g),m=>({from:m.index,to:m.index+m[0].length,message:'Возможная орфографическая ошибка',rule:'TEST_SPELL',spelling:true,replacements:['живу']})));if(cmd==='save_project'){xml=args.xml;localStorage.setItem('qa-manuscripts',xml);return String(++rev)}throw Error(cmd)}}}},{fixture:projectFixture,theme,proof});
  await page.goto('/');await page.getByRole('button',{name:/QA Manuscripts/}).click();await page.getByRole('navigation',{name:'Проводник проекта'}).getByRole('button',{name:'Рукописи',exact:true}).click();
 }
 
@@ -68,4 +68,26 @@ test('writer ribbon height setting keeps button size and persists',async({page})
  await pick('Высокая');await expect(ribbon).toHaveAttribute('data-density','roomy');expect((await panel.boundingBox()).height).toBeGreaterThan(normal);
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('qa-manuscripts')||'')).toContain('Новая рукопись');await page.reload();await page.getByRole('button',{name:/QA Manuscripts/}).click();await page.getByRole('navigation',{name:'Проводник проекта'}).getByRole('button',{name:'Рукописи',exact:true}).click();await expect(ribbon).toHaveAttribute('data-density','roomy',{timeout:20000});
  await pick('Компактная');await expect(ribbon).toHaveAttribute('data-density','compact');
+});
+test('proofreading right click opens correction popup at cursor',async({page})=>{
+ await open(page,'dark',true);await page.getByRole('button',{name:'Создать рукопись',exact:true}).click();
+ const editor=page.getByRole('textbox',{name:'Текст главы',exact:true});await editor.click();await page.keyboard.insertText('Я жыву в доме.');
+ const typo=editor.locator('.wb-proof-spelling');await expect(typo).toHaveText('жыву');
+ const word=await typo.boundingBox();await typo.click({button:'right'});
+ const popup=page.getByRole('dialog',{name:'Исправление текста'});await expect(popup).toBeVisible();
+ await expect(page.getByRole('region',{name:'Проверка текста'})).toHaveCount(0);
+ const box=await popup.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(word.y+word.height/2);expect(Math.abs(box.x-word.x)).toBeLessThan(40);
+ await page.keyboard.press('Escape');await expect(popup).toHaveCount(0);
+ await typo.click({button:'right'});await popup.getByRole('button',{name:'живу',exact:true}).click();
+ await expect(editor).toContainText('Я живу в доме.');await expect(popup).toHaveCount(0);await expect(typo).toHaveCount(0);
+});
+test('project vocabulary accepts card names aliases and map terms but keeps typos',async({page})=>{
+ const world={maps:[{id:'m',name:'Карта',layers:[],features:[{id:'f',name:'Лунвэйл'}]}],calendars:[],events:[],systems:[{id:'s',name:'Система',nodes:[{name:'Эйдорон'}]}],arcs:[],manuscripts:[]};
+ const project='<worldbook version="1" name="QA Manuscripts"><characters><character id="alpha"><name>Альверран</name><dossier><aliases>Ксалд</aliases></dossier></character></characters><entities><entity id="loc" kind="locations"><name>Норфелия</name></entity></entities><worldModules version="1">'+JSON.stringify(world)+'</worldModules></worldbook>';
+ await open(page,'dark',true,project);await page.getByRole('button',{name:'Создать рукопись',exact:true}).click();
+ const editor=page.getByRole('textbox',{name:'Текст главы',exact:true});await editor.click();
+ await page.keyboard.insertText('Альверран встретил Ксалд. Альверрану показали Норфелия, Лунвэйл и Эйдорон. Альверрн жыву.');
+ await expect(editor.locator('.wb-proof-spelling')).toHaveCount(2);
+ expect(await editor.locator('.wb-proof-spelling').allTextContents()).toEqual(['Альверрн','жыву']);
+ expect(await page.evaluate(()=>localStorage.getItem('worldbook-proofreading-words'))).toBeNull();
 });

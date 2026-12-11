@@ -996,3 +996,28 @@ button,.filebutton,input,textarea,select{border-radius:var(--control-radius)}
 .wb-manuscript-focus .wb-manuscript-ribbon{width:100%}
 @media(max-width:900px){.wb-ribbon-tabs{gap:4px}.wb-ribbon-tabs button{padding:4px 6px;font-size:10px}.wb-ribbon-quick{gap:2px}.wb-ribbon-group{padding:0 5px}}
 .wb-manuscript-sheet .tiptap :is(td,th,li,blockquote) p:only-child:has(>br.ProseMirror-trailingBreak):before{content:none;display:none} .wb-writing-editor .tiptap :is([data-resize-container],[data-resize-wrapper]){max-width:100%} .wb-writing-editor .tiptap :is(td,th) img{max-width:100%;height:auto!important}
+
+/* LanguageTool findings are transient decorations, not manuscript content. */
+.wb-writing-editor .tiptap .wb-proof-spelling{text-decoration:underline wavy var(--danger);text-underline-offset:3px;text-decoration-thickness:1px}
+.wb-writing-editor .tiptap .wb-proof-grammar{text-decoration:underline wavy #629bdc;text-underline-offset:3px;text-decoration-thickness:1px}
+.wb-writing-editor .tiptap .wb-proof-style{text-decoration:underline dotted #c89437;text-underline-offset:3px;text-decoration-thickness:2px}
+.wb-proof-badge{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wb-proof-panel{flex-shrink:0;margin:2px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);display:grid;gap:8px;font-size:12px}
+.wb-proof-head,.wb-proof-suggestions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.wb-proof-head>span{flex:1;color:var(--muted);min-width:100px}
+.wb-proof-panel button{font-size:11px;padding:4px 8px;min-height:26px}
+.wb-proof-detail{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.wb-proof-detail>strong{color:var(--accent)}
+.wb-proof-panel small{color:var(--muted)}
+.wb-proof-popup{width:min(292px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:9px;gap:6px;font-size:12px;outline:0}
+.wb-proof-popup header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.wb-proof-popup header>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.wb-proof-popup header strong{font-size:14px;color:var(--accent)}
+.wb-proof-popup small,.wb-proof-popup p{color:var(--muted);font-size:11px}
+.wb-proof-popup p{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.wb-proof-popup button{background:transparent;border:1px solid transparent;border-radius:var(--control-radius);padding:6px 8px;font-size:12px;min-height:28px;color:var(--text)}
+.wb-proof-popup button:hover,.wb-proof-popup button:focus-visible{background:var(--hover);border-color:var(--line)}
+.wb-proof-popup-options{display:grid;gap:2px}
+.wb-proof-popup-options button{justify-content:flex-start;text-align:left;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.wb-proof-popup footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;border-top:1px solid var(--line);padding-top:5px}
+.wb-proof-popup footer button{font-size:11px;color:var(--muted)}

@@ -1,0 +1,46 @@
+# RuProof REPLACE_DROP; source build/py/rules.py at 8d1f0f30c225bba6fee62900f432b61aee492fda; LGPL-2.1-or-later.
+# Errors remain spelling/grammar, ordinary words are excluded from stylistic recommendations.
+error:бесеребреница
+error:бесеребренник
+error:бессеребреник
+error:бессеребреница
+error:бессеребренник
+error:маструбация
+error:перетрубация
+error:перетурбация
+error:пертрубация
+error:светопредставление
+error:подчерк
+error:подскользнуться
+error:оплоченный
+error:уполномачивать
+error:непрешол
+error:порват
+error:порвата
+error:приколон
+error:во внутрь
+error:в конце-концов
+error:вьется сердце
+error:вьётся сердце
+error:с золотом кольцом
+error:троеточие
+error:полувер
+error:взаимообразно
+error:придти
+error:свекла
+error:маневр
+error:маневренный
+error:скабрезный
+error:законнорожденный
+error:уморенный
+error:тенета
+error:афёра
+normal:пробывать
+normal:креативный
+normal:имплементация
+normal:мультиканальный
+normal:шаверма
+normal:бубон
+normal:уславливаться
+normal:застегать
+normal:маневровый

@@ -18,3 +18,4 @@ Prerequisites: Node.js/npm, Rust (rustup), Microsoft C++ Build Tools with Window
 See `AGENTS.md` and `Webbook/MODERNIZATION.md` for development rules and test commands.
 
 User projects, local credentials, caches, backups and generated desktop binaries are intentionally not tracked.
+The desktop build also prepares the offline Russian LanguageTool 6.8 runtime in Portable/Tools/LanguageTool, with RuProof vocabulary additions. Distribute that folder together with the executable and launcher; it is not an external web service. See Webbook/proofreading/ruproof/README.md for the dictionary source and license.

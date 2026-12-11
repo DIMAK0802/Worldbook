@@ -28,3 +28,6 @@ node_modules/
 *.zip
 *.worldbook
 *.log
+
+/Webbook/.languagetool-cache/
+/Webbook/proofreading/target/
